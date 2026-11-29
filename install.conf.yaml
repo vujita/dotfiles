@@ -40,6 +40,10 @@
     ~/.local/bin/ghostty-toggle.sh:
       path: ghostty/ghostty-toggle.sh
       if: "[ `uname` = Linux ]"
+    # WSL
+    ~/.local/bin/xdg-open:
+      path: wsl/xdg-open
+      if: "grep -qi microsoft /proc/version"
     # MacOS/
     ~/.local/bin/ghostty-toggle-macos.sh:
       path: ghostty/ghostty-toggle-macos.sh
