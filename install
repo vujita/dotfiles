@@ -9,6 +9,32 @@ DOTBOT_BIN="bin/dotbot"
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cd "${BASEDIR}"
+
+# post-install scripts use #!/bin/zsh, so zsh must exist before dotbot runs them
+if ! command -v zsh >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then
+    echo "zsh not found, installing via apt..."
+    sudo apt-get update --yes && sudo apt-get install -y zsh
+  else
+    echo "zsh is required; install it and re-run ./install" >&2
+    exit 1
+  fi
+fi
+
+# make zsh the login shell (check /etc/passwd, not $SHELL, which is just the current session)
+ZSH_PATH="$(command -v zsh)"
+CURRENT_SHELL="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)"
+[ -z "${CURRENT_SHELL}" ] && CURRENT_SHELL="$(dscl . -read "/Users/$(id -un)" UserShell 2>/dev/null | awk '{print $2}')"
+if [ "$(basename "${CURRENT_SHELL:-}")" != "zsh" ]; then
+  echo "Changing login shell from ${CURRENT_SHELL:-unknown} to ${ZSH_PATH}..."
+  grep -qx "${ZSH_PATH}" /etc/shells || echo "${ZSH_PATH}" | sudo tee -a /etc/shells >/dev/null
+  if command -v sudo >/dev/null 2>&1; then
+    sudo chsh -s "${ZSH_PATH}" "$(id -un)"
+  else
+    chsh -s "${ZSH_PATH}"
+  fi || echo "chsh failed; run: chsh -s ${ZSH_PATH}" >&2
+fi
+
 git -C "${DOTBOT_DIR}" submodule sync --quiet --recursive
 git submodule update --init --recursive "${DOTBOT_DIR}"
 

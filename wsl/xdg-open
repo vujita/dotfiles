@@ -1,0 +1,5 @@
+#!/bin/sh
+# WSL: open links in the Windows default browser.
+# explorer.exe can exit 1 even when it works, so ignore its status.
+command -v explorer.exe >/dev/null 2>&1 || { echo "xdg-open: explorer.exe not found" >&2; exit 127; }
+explorer.exe "$1" || true
