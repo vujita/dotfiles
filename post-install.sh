@@ -4,8 +4,9 @@ command_exists () {
   type "$1" &> /dev/null ;
 }
 
-fzf/install --all
-nvm/install.sh
+fzf/install --all --no-update-rc
+export NVM_DIR="$HOME/.nvm"
+. "$NVM_DIR/nvm.sh"
 echo "Install node and source nvm"
 source ~/.zshrc
 NVM_DEFAULT_VERSION=25.9.0
@@ -40,42 +41,42 @@ OS="$(uname)"
 echo "$OS detected"
 case $OS in
 'Linux')
-	echo "Linux"
-    #zoxide
-    curl -sS https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | zsh
-    mv ~/.zshrc ~/.zshrc_tmp
-    chmod +x zap/zap-install.zsh
-    zsh zap/zap-install.zsh --branch release-v1 --keep true
-    mv ~/.zshrc_tmp ~/.zshrc
-    curl -sS https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | zsh
-    ./fonts/install.sh
-		curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim.appimage
-		chmod u+x nvim.appimage
-		./nvim.appimage --appimage-extract
-		./squashfs-root/AppRun --version
+  echo "Linux"
+  sudo apt-get update --yes
+  sudo apt-get install -y gcc g++ eza ripgrep python3-pip python3-venv python3-pynvim \
+    xclip fd-find vim tmux unzip fontconfig lazygit gh
 
-
-		# Optional: exposing nvim globally.
-		sudo mv squashfs-root /
-		sudo ln -s /squashfs-root/AppRun /usr/bin/nvim
-    sudo apt-get update --yes
-    sudo apt install -y gcc \
-      g++ eza ripgrep \
-      python3-pip xclip fd-find \
-      vim tmux
-    sudo apt install -y python3-venv
-
-    sudo pip3 install neovim
-    curl -fLo ~/.vim/autoload/plug.vim --create-dirs \
-        https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-
-    LAZYGIT_VERSION=$(curl -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep -Po '"tag_name": "v\K[^"]*')
-    curl -Lo lazygit.tar.gz "https://github.com/jesseduffield/lazygit/releases/latest/download/lazygit_${LAZYGIT_VERSION}_Linux_x86_64.tar.gz"
-    tar xf lazygit.tar.gz lazygit
-    sudo install lazygit /usr/local/bin
-    gh extension install github/gh-copilot
+  if ! command_exists zoxide; then
     curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh
-	;;
+  fi
+
+  # --keep leaves ~/.zshrc alone; the installer sources it afterwards, which clones the plug plugins
+  if [ ! -d "${XDG_DATA_HOME:-$HOME/.local/share}/zap" ]; then
+    zsh zap/zap-install.zsh --branch release-v1 --keep true
+  fi
+
+  ./fonts/install.sh
+
+  if ! command_exists nvim; then
+    case "$(uname -m)" in
+      aarch64|arm64) NVIM_ARCH=arm64 ;;
+      *) NVIM_ARCH=x86_64 ;;
+    esac
+    NVIM_TMP="$(mktemp -d)"
+    curl -fLo "$NVIM_TMP/nvim.tar.gz" "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-${NVIM_ARCH}.tar.gz"
+    sudo rm -rf "/opt/nvim-linux-${NVIM_ARCH}"
+    sudo tar -C /opt -xzf "$NVIM_TMP/nvim.tar.gz"
+    sudo ln -sf "/opt/nvim-linux-${NVIM_ARCH}/bin/nvim" /usr/local/bin/nvim
+    rm -rf "$NVIM_TMP"
+  fi
+
+  curl -fLo ~/.vim/autoload/plug.vim --create-dirs \
+    https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+
+  if command_exists gh && gh auth status &>/dev/null; then
+    gh extension install github/gh-copilot || true
+  fi
+  ;;
 'FreeBSD')
 	echo "FreeBSD"
 	;;
