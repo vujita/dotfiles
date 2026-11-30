@@ -2,7 +2,6 @@ tap "alexsjones/llmfit", "https://github.com/AlexsJones/homebrew-llmfit"
 tap "anomalyco/tap"
 tap "aviator-co/tap", trusted: true
 tap "can1357/tap"
-tap "homebrew/bundle"
 tap "jakehilborn/jakehilborn"
 tap "rjyo/moshi"
 # Extendable version manager with support for Ruby, Node.js, Erlang & more
@@ -92,25 +91,23 @@ brew "openjdk@11"
 # Package compiler and linker metadata toolkit
 brew "pkgconf", link: false
 # Object-relational database system
-brew "postgresql@14", restart_service: :changed
+brew "postgresql@17", restart_service: :changed
 # Python version management
 brew "pyenv"
 # Pyenv plugin to manage virtualenv
 brew "pyenv-virtualenv"
 # Interpreted, interactive, object-oriented programming language
 brew "python@3.11"
-# Interpreted, interactive, object-oriented programming language
-brew "python@3.9"
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
 # Cross-shell prompt for astronauts
-brew "starship", link: false
+brew "starship"
 # Organize software neatly under a single directory tree (e.g. /usr/local)
 brew "stow"
 # Code-search similar to ack
 brew "the_silver_searcher"
-# Simplified and community-driven man pages
-brew "tldr"
+# Official tldr client for simplified man pages
+brew "tlrc"
 # Terminal multiplexer
 brew "tmux"
 # Internet file retriever
@@ -148,7 +145,6 @@ cask "datagrip"
 cask "dbeaver-community"
 # App to build and share containerised applications and microservices
 cask "docker-desktop"
-cask "fig"
 # Collaborative team software
 cask "figma"
 # Web browser

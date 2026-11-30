@@ -4,6 +4,18 @@ command_exists () {
   type "$1" &> /dev/null ;
 }
 
+# Homebrew goes first on macOS: later steps need tools from the Brewfile (tmux, starship, gh)
+if [[ "$(uname)" == "Darwin" ]]; then
+  if ! command_exists brew && [ ! -x /opt/homebrew/bin/brew ]; then
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  fi
+  # a fresh install is not on PATH yet
+  for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    [ -x "$brew_bin" ] && eval "$("$brew_bin" shellenv)" && break
+  done
+  brew bundle install || echo "WARNING: brew bundle failed; fix the errors above and run: brew bundle install" >&2
+fi
+
 fzf/install --all --no-update-rc
 export NVM_DIR="$HOME/.nvm"
 . "$NVM_DIR/nvm.sh"
@@ -25,6 +37,8 @@ fi
 $TPM_FOLDER/bin/install_plugins
 if command_exists starship ; then
   echo "starship already installed"
+elif [[ "$(uname)" == "Darwin" ]]; then
+  echo "WARNING: starship missing; run: brew install starship" >&2
 else
   chmod +x starship/starship-install.sh
   sh starship/starship-install.sh --yes
@@ -94,14 +108,6 @@ case $OS in
     mv ~/.zshrc_tmp ~/.zshrc
   fi
 	./fonts/install.sh
-  if command_exists brew ; then
-    echo "Brew already installed"
-  else
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  fi
-  brew bundle install
-  chmod +x brew-update-deps.sh
-  ./brew-update-deps.sh
   # Ghostty quick terminal:
   # - config-darwin uses `global:option+space=toggle_quick_terminal`; `option`
   #   matters on macOS even though Ghostty prints it back as `alt`.

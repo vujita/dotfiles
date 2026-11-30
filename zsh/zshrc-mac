@@ -1,2 +1,37 @@
 export PATH=/opt/homebrew/bin:$PATH
 
+
+# Keep this Mac from sleeping: awake [on|off|status]  (no arg toggles)
+# on  = caffeinate -dims + `sudo pmset -a disablesleep 1` (also stays awake with lid closed)
+# off = undo both. pmset persists across reboots, so run `awake off` to restore.
+awake() {
+  local pidfile="$HOME/.cache/awake.pid" pid running=0 lidon=0
+  mkdir -p "${pidfile:h}"
+  [[ -f $pidfile ]] && pid=$(<"$pidfile")
+  [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null && running=1
+  pmset -g 2>/dev/null | grep -Eq 'SleepDisabled[[:space:]]+1' && lidon=1
+
+  local cmd="${1:-toggle}"
+  case $cmd in
+    status)
+      (( running || lidon )) && echo "awake: ON (caffeinate=$running, disablesleep=$lidon)" || echo "awake: OFF"
+      return 0;;
+    toggle) (( running || lidon )) && cmd=off || cmd=on;;
+    on|off) ;;
+    *) echo "usage: awake [on|off|status]" >&2; return 1;;
+  esac
+
+  if [[ $cmd == on ]]; then
+    if (( ! running )); then
+      nohup caffeinate -dims >/dev/null 2>&1 &!
+      echo $! > "$pidfile"
+    fi
+    (( lidon )) || sudo pmset -a disablesleep 1
+    echo "awake: ON"
+  else
+    (( running )) && kill "$pid"
+    rm -f "$pidfile"
+    (( lidon )) && sudo pmset -a disablesleep 0
+    echo "awake: OFF"
+  fi
+}
