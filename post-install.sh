@@ -83,6 +83,20 @@ case $OS in
     echo "WARNING: keyd not in apt on this release; Caps Lock/Escape swap not configured" >&2
   fi
 
+  # Tailscale from its official apt repo. Login is interactive, so run `sudo tailscale up` afterwards.
+  if ! command_exists tailscale; then
+    TS_CODENAME="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+    TS_REPO="https://pkgs.tailscale.com/stable/ubuntu/${TS_CODENAME}"
+    if curl -fsSL "${TS_REPO}.noarmor.gpg" | sudo tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null \
+      && curl -fsSL "${TS_REPO}.tailscale-keyring.list" | sudo tee /etc/apt/sources.list.d/tailscale.list >/dev/null; then
+      sudo apt-get update --yes
+      sudo apt-get install -y tailscale
+      echo "Tailscale installed; run: sudo tailscale up"
+    else
+      echo "WARNING: no Tailscale apt repo for ${TS_CODENAME}; see https://tailscale.com/download/linux" >&2
+    fi
+  fi
+
   # Ghostty is in Ubuntu's universe repo from 26.04 onward; skip quietly elsewhere
   if ! command_exists ghostty; then
     if apt-cache show ghostty &>/dev/null; then
