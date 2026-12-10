@@ -1,5 +1,10 @@
 #!/bin/zsh
 
+# This script uses zsh syntax and sources ~/.zshrc; re-run under zsh if started from bash/sh
+if [ -z "$ZSH_VERSION" ]; then
+  exec zsh "$0" "$@"
+fi
+
 command_exists () {
   type "$1" &> /dev/null ;
 }
@@ -14,6 +19,12 @@ if [[ "$(uname)" == "Darwin" ]]; then
     [ -x "$brew_bin" ] && eval "$("$brew_bin" shellenv)" && break
   done
   brew bundle install || echo "WARNING: brew bundle failed; fix the errors above and run: brew bundle install" >&2
+fi
+
+# Later steps (starship, rustup, zoxide, nvim, vim-plug) download with curl
+if [[ "$(uname)" == "Linux" ]] && ! command_exists curl; then
+  sudo apt-get update --yes
+  sudo apt-get install -y curl
 fi
 
 fzf/install --all --no-update-rc
@@ -57,8 +68,17 @@ case $OS in
 'Linux')
   echo "Linux"
   sudo apt-get update --yes
-  sudo apt-get install -y gcc g++ eza ripgrep python3-pip python3-venv python3-pynvim \
+  sudo apt-get install -y curl gcc g++ eza ripgrep python3-pip python3-venv python3-pynvim \
     xclip fd-find vim tmux unzip fontconfig lazygit gh
+
+  # Ghostty is in Ubuntu's universe repo from 26.04 onward; skip quietly elsewhere
+  if ! command_exists ghostty; then
+    if apt-cache show ghostty &>/dev/null; then
+      sudo apt-get install -y ghostty
+    else
+      echo "WARNING: ghostty not in apt on this release; see https://ghostty.org/docs/install/binary" >&2
+    fi
+  fi
 
   if ! command_exists zoxide; then
     curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh
