@@ -71,6 +71,18 @@ case $OS in
   sudo apt-get install -y curl gcc g++ eza ripgrep python3-pip python3-venv python3-pynvim \
     xclip fd-find vim tmux unzip fontconfig lazygit gh
 
+  # Swap Caps Lock and Escape system-wide with keyd. /etc is root-owned, so the
+  # config is copied rather than symlinked. Debian/Ubuntu name the binary keyd.rvaiya.
+  if apt-cache show keyd &>/dev/null; then
+    sudo apt-get install -y keyd
+    sudo mkdir -p /etc/keyd
+    sudo cp keyd/default.conf /etc/keyd/default.conf
+    sudo systemctl enable --now keyd
+    sudo keyd.rvaiya reload || sudo systemctl restart keyd
+  else
+    echo "WARNING: keyd not in apt on this release; Caps Lock/Escape swap not configured" >&2
+  fi
+
   # Ghostty is in Ubuntu's universe repo from 26.04 onward; skip quietly elsewhere
   if ! command_exists ghostty; then
     if apt-cache show ghostty &>/dev/null; then
