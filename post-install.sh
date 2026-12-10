@@ -83,6 +83,14 @@ case $OS in
     echo "WARNING: keyd not in apt on this release; Caps Lock/Escape swap not configured" >&2
   fi
 
+  # Never suspend or hibernate. Masking the systemd targets blocks every trigger (idle,
+  # lid close, power key, GUI); the GNOME settings only keep the UI from offering it.
+  sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+  if command_exists gsettings && [ -n "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'nothing' || true
+    gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type 'nothing' || true
+  fi
+
   # Tailscale from its official apt repo. Login is interactive, so run `sudo tailscale up` afterwards.
   if ! command_exists tailscale; then
     TS_CODENAME="$(. /etc/os-release && echo "$VERSION_CODENAME")"
