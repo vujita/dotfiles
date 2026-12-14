@@ -56,6 +56,7 @@
       if: "[ `uname` = Darwin ]"
     ~/.omp/agent/models.json: ai/models.json
     ~/.pi/agent/models.json: ai/models.json
+    ~/.config/opencode/opencode.json: ai/opencode.json
     ~/.omp/agent/models.yml: ai/models.json
 
 - create:

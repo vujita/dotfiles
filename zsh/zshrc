@@ -78,10 +78,10 @@ claude-rc-auto(){
 }
 
 # AI coding agents (local models via LM Studio on port 1234)
-alias omp-local="omp --model lmstudio/qwen2.5-coder-32b"
-alias pi-local="pi --model lmstudio/qwen2.5-coder-32b"
-alias opencode-local="opencode -m lmstudio/qwen2.5-coder-32b"
-alias oc-local="opencode -m lmstudio/qwen2.5-coder-32b"
+alias omp-local="omp --model lmstudio/qwen3.6-35b-a3b"
+alias pi-local="pi --model lmstudio/qwen3.6-35b-a3b"
+alias opencode-local="opencode -m lmstudio/qwen3.6-35b-a3b"
+alias oc-local="opencode -m lmstudio/qwen3.6-35b-a3b"
 
 # AI coding agents (Fireworks AI cloud models via $FIREWORKS_API_KEY)
 alias omp-fw="omp --model fireworks/glm-5.3-flash"
@@ -89,8 +89,15 @@ alias pi-fw="pi --provider fireworks --model accounts/fireworks/routers/glm-fast
 alias opencode-fw="opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest"
 alias oc-fw="opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest"
 
+# Qwen3.6-35B-A3B local model (scripts in $DOTFILES_DIR/bin)
+alias qwen-pin="download-qwen-model.sh --pin"   # once: resolve + hash, writes ai/*.lock (review it)
+alias qwen-download="download-qwen-model.sh"      # pinned, hash-verified download (default 6bit)
+alias qwen-setup="setup-qwen-local.sh"            # LM Studio + download + load
+
+alias qwen4-get="lms get qwen/qwen4-35b-a3b"   # LM Studio catalog: Qwen4 35B A3B 4BIT [MLX], ~32GB (unpinned)
+
 # LM Studio server controls
-alias lms-up="lms server start && lms load qwen/qwen2.5-coder-32b -y --gpu max --parallel 1 -c 16384 --identifier qwen2.5-coder-32b"
+alias lms-up="lms server start && lms load lmstudio-community/Qwen3.6-35B-A3B-MLX-6bit -y --parallel 1 -c 131072 --identifier qwen3.6-35b-a3b"
 alias lms-down="lms server stop"
 alias lms-status="lms status"
 
