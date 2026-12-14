@@ -41,3 +41,8 @@ alias qwen4-get="lms get qwen/qwen4-35b-a3b"   # LM Studio catalog: Qwen4 35B A3
 alias lms-up="lms server start && lms load lmstudio-community/Qwen3.6-35B-A3B-MLX-6bit -y --parallel 1 -c 131072 --identifier qwen3.6-35b-a3b"
 alias lms-down="lms server stop"
 alias lms-status="lms status"
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/vnguyen/.lmstudio/bin"
+# End of LM Studio CLI section
+
