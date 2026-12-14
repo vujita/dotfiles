@@ -25,7 +25,17 @@ alias pi-fw="pi --provider fireworks --model accounts/fireworks/routers/glm-fast
 alias opencode-fw="opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest"
 alias oc-fw="opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest"
 
+# dotfiles bin/ on PATH (resolve through the ~/.bashrc symlink)
+_rc="$(readlink "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
+export PATH="$(cd "$(dirname "$_rc")/.." && pwd)/bin:$PATH"
+unset _rc
+
+# Qwen3.6-35B-A3B local model (scripts in $DOTFILES_DIR/bin)
+alias qwen-pin="download-qwen-model.sh --pin"   # once: resolve + hash, writes ai/*.lock (review it)
+alias qwen-download="download-qwen-model.sh"      # pinned, hash-verified download (default 6bit)
+alias qwen-setup="setup-qwen-local.sh"            # LM Studio + download + load
+
 # LM Studio server controls
-alias lms-up="lms server start && lms load qwen/qwen2.5-coder-32b -y --gpu max --parallel 1 -c 16384 --identifier qwen2.5-coder-32b"
+alias lms-up="lms server start && lms load lmstudio-community/Qwen3.6-35B-A3B-MLX-6bit -y --parallel 1 -c 131072 --identifier qwen3.6-35b-a3b"
 alias lms-down="lms server stop"
 alias lms-status="lms status"
