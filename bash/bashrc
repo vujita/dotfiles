@@ -13,34 +13,39 @@ export PATH="/Users/vnguyen/.local/bin:$PATH"
 
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi
 
-# AI coding agents (local models via LM Studio on port 1234)
-alias omp-local="omp --model lmstudio/qwen3.6-35b-a3b"
-alias pi-local="pi --model lmstudio/qwen3.6-35b-a3b"
-alias opencode-local="opencode -m lmstudio/qwen3.6-35b-a3b"
-alias oc-local="opencode -m lmstudio/qwen3.6-35b-a3b"
+# Local LM Studio model — change once; all *-local / lms-* helpers follow
+LMS_MODEL_KEY="qwen/qwen4-35b-a3b"
+LMS_MODEL_ID="qwen4-35b-a3b"
+LMS_AGENT_MODEL="lmstudio/${LMS_MODEL_ID}"
+LMS_CONTEXT="${LMS_CONTEXT:-65536}"  # try 32768 or 131072; lms-up reloads if this changes
 
-# AI coding agents (Fireworks AI cloud models via $FIREWORKS_API_KEY)
-alias omp-fw="omp --model fireworks/glm-5.3-flash"
-alias pi-fw="pi --provider fireworks --model accounts/fireworks/routers/glm-fast-latest"
-alias opencode-fw="opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest"
-alias oc-fw="opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest"
+for _n in omp-local pi-local opencode-local oc-local omp-fw pi-fw opencode-fw oc-fw \
+          qwen4-get lms-up lms-down lms-status; do
+  unalias "$_n" 2>/dev/null || true
+  unset -f "$_n" 2>/dev/null || true
+done
+unset _n
+
+omp-local() { omp --model "$LMS_AGENT_MODEL" "$@"; }
+pi-local() { pi --model "$LMS_AGENT_MODEL" "$@"; }
+opencode-local() { opencode -m "$LMS_AGENT_MODEL" "$@"; }
+oc-local() { opencode -m "$LMS_AGENT_MODEL" "$@"; }
+
+omp-fw() { omp --model fireworks/glm-5.3-flash "$@"; }
+pi-fw() { pi --provider fireworks --model accounts/fireworks/routers/glm-fast-latest "$@"; }
+opencode-fw() { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
+oc-fw() { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
 
 # dotfiles bin/ on PATH (resolve through the ~/.bashrc symlink)
 _rc="$(readlink "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
 export PATH="$(cd "$(dirname "$_rc")/.." && pwd)/bin:$PATH"
 unset _rc
 
-# Qwen3.6-35B-A3B local model (scripts in $DOTFILES_DIR/bin)
-alias qwen-pin="download-qwen-model.sh --pin"   # once: resolve + hash, writes ai/*.lock (review it)
-alias qwen-download="download-qwen-model.sh"      # pinned, hash-verified download (default 6bit)
-alias qwen-setup="setup-qwen-local.sh"            # LM Studio + download + load
+qwen4-get() { lms get "$LMS_MODEL_KEY" "$@"; }  # ~32GB MLX 4bit
 
-alias qwen4-get="lms get qwen/qwen4-35b-a3b"   # LM Studio catalog: Qwen4 35B A3B 4BIT [MLX], ~32GB (unpinned)
-
-# LM Studio server controls
-alias lms-up="lms server start && lms load lmstudio-community/Qwen3.6-35B-A3B-MLX-6bit -y --parallel 1 -c 131072 --identifier qwen3.6-35b-a3b"
-alias lms-down="lms server stop"
-alias lms-status="lms status"
+lms-up() { command lms-up "$@"; }
+lms-down() { lms server stop "$@"; }
+lms-status() { lms status "$@"; }
 
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/vnguyen/.lmstudio/bin"

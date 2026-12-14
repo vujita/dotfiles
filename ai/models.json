@@ -7,8 +7,8 @@
       "apiKey": "local-no-key-required",
       "models": [
         {
-          "id": "qwen3.6-35b-a3b",
-          "name": "Qwen3.6 35B A3B"
+          "id": "qwen4-35b-a3b",
+          "name": "Qwen4 35B A3B"
         }
       ]
     }

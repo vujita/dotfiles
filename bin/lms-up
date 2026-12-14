@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Start LM Studio server and load the local coding model (idempotent).
+# Usage: lms-up [context-length]
+# Default context: $LMS_CONTEXT or 65536 (pass 32768 / 131072 to experiment).
+set -euo pipefail
+
+MODEL_KEY="${LMS_MODEL_KEY:-qwen/qwen4-35b-a3b}"
+IDENTIFIER="${LMS_MODEL_ID:-qwen4-35b-a3b}"
+CONTEXT="${1:-${LMS_CONTEXT:-65536}}"
+
+lms server start
+
+loaded_ctx="$(
+  lms ps --json 2>/dev/null | python3 -c '
+import json, sys
+ident, key = sys.argv[1], sys.argv[2]
+try:
+    models = json.load(sys.stdin)
+except Exception:
+    raise SystemExit(0)
+for m in models:
+    hay = " ".join(str(m.get(k) or "") for k in ("identifier", "modelKey", "indexedModelIdentifier"))
+    if ident in hay or key in hay:
+        print(m.get("contextLength") or "")
+        break
+' "$IDENTIFIER" "$MODEL_KEY"
+)"
+
+if [[ -n "${loaded_ctx}" ]]; then
+  if [[ "$loaded_ctx" == "$CONTEXT" ]]; then
+    echo "Model already loaded: $IDENTIFIER (context $CONTEXT)"
+    lms status
+    exit 0
+  fi
+  echo "Reloading $IDENTIFIER: context $loaded_ctx -> $CONTEXT"
+  lms unload --all
+fi
+
+if ! out="$(lms load "$MODEL_KEY" -y --parallel 1 -c "$CONTEXT" --identifier "$IDENTIFIER" 2>&1)"; then
+  if printf '%s\n' "$out" | grep -qi 'already exists'; then
+    echo "Model already loaded: $IDENTIFIER"
+    lms status
+    exit 0
+  fi
+  printf '%s\n' "$out" >&2
+  exit 1
+fi
+printf '%s\n' "$out"
+lms status
