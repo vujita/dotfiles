@@ -7,8 +7,8 @@
       "apiKey": "local-no-key-required",
       "models": [
         {
-          "id": "qwen2.5-coder-32b",
-          "name": "Qwen 2.5 Coder 32B"
+          "id": "qwen3.6-35b-a3b",
+          "name": "Qwen3.6 35B A3B"
         }
       ]
     }

@@ -78,10 +78,10 @@ claude-rc-auto(){
 }
 
 # AI coding agents (local models via LM Studio on port 1234)
-alias omp-local="omp --model lmstudio/qwen2.5-coder-32b"
-alias pi-local="pi --model lmstudio/qwen2.5-coder-32b"
-alias opencode-local="opencode -m lmstudio/qwen2.5-coder-32b"
-alias oc-local="opencode -m lmstudio/qwen2.5-coder-32b"
+alias omp-local="omp --model lmstudio/qwen3.6-35b-a3b"
+alias pi-local="pi --model lmstudio/qwen3.6-35b-a3b"
+alias opencode-local="opencode -m lmstudio/qwen3.6-35b-a3b"
+alias oc-local="opencode -m lmstudio/qwen3.6-35b-a3b"
 
 # AI coding agents (Fireworks AI cloud models via $FIREWORKS_API_KEY)
 alias omp-fw="omp --model fireworks/glm-5.3-flash"
