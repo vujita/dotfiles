@@ -13,41 +13,110 @@ export PATH="/Users/vnguyen/.local/bin:$PATH"
 
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi
 
-# Local LM Studio model — change once; all *-local / lms-* helpers follow
-LMS_MODEL_KEY="qwen/qwen4-35b-a3b"
-LMS_MODEL_ID="qwen4-35b-a3b"
-LMS_AGENT_MODEL="lmstudio/${LMS_MODEL_ID}"
-LMS_CONTEXT="${LMS_CONTEXT:-65536}"  # try 32768 or 131072; lms-up reloads if this changes
+# dotfiles bin/ on PATH (resolve through the ~/.bashrc symlink)
+_rc="$(readlink "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
+export PATH="$(cd "$(dirname "$_rc")/.." && pwd)/bin:$PATH"
+unset _rc
 
-for _n in omp-local pi-local opencode-local oc-local omp-fw pi-fw opencode-fw oc-fw \
-          qwen4-get lms-up lms-down lms-status; do
+for _n in omp-local pi-local opencode-local oc-local \
+          omp-qwen4 pi-qwen4 opencode-qwen4 oc-qwen4 \
+          omp-fw pi-fw opencode-fw oc-fw \
+          qwen4-up qwen4-down qwen4-status qwen4-logs qwen4-pull qwen4-get \
+          lms-up lms-down lms-status; do
   unalias "$_n" 2>/dev/null || true
   unset -f "$_n" 2>/dev/null || true
 done
 unset _n
-
-omp-local() { omp --model "$LMS_AGENT_MODEL" "$@"; }
-pi-local() { pi --model "$LMS_AGENT_MODEL" "$@"; }
-opencode-local() { opencode -m "$LMS_AGENT_MODEL" "$@"; }
-oc-local() { opencode -m "$LMS_AGENT_MODEL" "$@"; }
 
 omp-fw() { omp --model fireworks/glm-5.3-flash "$@"; }
 pi-fw() { pi --provider fireworks --model accounts/fireworks/routers/glm-fast-latest "$@"; }
 opencode-fw() { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
 oc-fw() { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
 
-# dotfiles bin/ on PATH (resolve through the ~/.bashrc symlink)
-_rc="$(readlink "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
-export PATH="$(cd "$(dirname "$_rc")/.." && pwd)/bin:$PATH"
-unset _rc
+# Local Qwen4-35B-A3B via llama.cpp (Apple Silicon Macs only)
+if [[ "$(uname)" == "Darwin" && "$(uname -m)" == "arm64" ]]; then
+  export QWEN4_REPO="${QWEN4_REPO:-unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}"
+  export QWEN4_ALIAS="${QWEN4_ALIAS:-qwen4-35b-a3b}"
+  export QWEN4_HOST="${QWEN4_HOST:-127.0.0.1}"
+  export QWEN4_PORT="${QWEN4_PORT:-8080}"
+  export QWEN4_CTX="${QWEN4_CTX:-65536}"  # pass 32768 / 131072 to qwen4-up to reload
+  export QWEN4_PARALLEL="${QWEN4_PARALLEL:-1}"
+  export QWEN4_DRAFT_MAX="${QWEN4_DRAFT_MAX:-2}"
+  export QWEN4_REASONING_EFFORT="${QWEN4_REASONING_EFFORT:-high}"
+  export LOCAL_AGENT_MODEL="llamacpp/${QWEN4_ALIAS}"
 
-qwen4-get() { lms get "$LMS_MODEL_KEY" "$@"; }  # ~32GB MLX 4bit
+  omp-local() { omp --model "$LOCAL_AGENT_MODEL" "$@"; }
+  pi-local() { pi --model "$LOCAL_AGENT_MODEL" "$@"; }
+  opencode-local() { opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
+  oc-local() { opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
 
-lms-up() { command lms-up "$@"; }
-lms-down() { lms server stop "$@"; }
-lms-status() { lms status "$@"; }
+  omp-qwen4() { omp --model "$LOCAL_AGENT_MODEL" "$@"; }
+  pi-qwen4() { pi --model "$LOCAL_AGENT_MODEL" "$@"; }
+  opencode-qwen4() { opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
+  oc-qwen4() { opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
 
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:/Users/vnguyen/.lmstudio/bin"
-# End of LM Studio CLI section
+  qwen4-pull() {
+    local repo="${1:-$QWEN4_REPO}"
+    echo "Downloading ${repo}..."
+    llama download -hf "$repo"
+  }
 
+  qwen4-up() { command qwen4-up "$@"; }
+
+  qwen4-down() {
+    local pidfile="$HOME/.cache/llama/qwen4.pid"
+    local ctxfile="$HOME/.cache/llama/qwen4.ctx"
+    if [[ ! -f "$pidfile" ]]; then
+      echo "qwen4 is not running"
+      return 0
+    fi
+    local pid
+    pid=$(<"$pidfile")
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      kill "$pid" 2>/dev/null
+      local i=0
+      while (( i < 10 )) && kill -0 "$pid" 2>/dev/null; do
+        sleep 0.5
+        (( i++ ))
+      done
+      kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null
+      echo "qwen4 stopped (pid $pid)"
+    else
+      echo "qwen4 was not running (stale pidfile removed)"
+    fi
+    rm -f "$pidfile" "$ctxfile"
+  }
+
+  qwen4-status() {
+    local pidfile="$HOME/.cache/llama/qwen4.pid"
+    local ctxfile="$HOME/.cache/llama/qwen4.ctx"
+    if [[ -f "$pidfile" ]]; then
+      local pid
+      pid=$(<"$pidfile")
+      if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+        local rss_kb rss_gb health ctx
+        rss_kb=$(ps -o rss= -p "$pid" 2>/dev/null | tr -d ' ')
+        rss_gb=$(awk -v kb="${rss_kb:-0}" 'BEGIN { printf "%.1f GB", kb / 1048576 }')
+        health=$(curl -fsS "http://${QWEN4_HOST}:${QWEN4_PORT}/health" 2>/dev/null || echo "loading")
+        ctx=$(cat "$ctxfile" 2>/dev/null || echo "$QWEN4_CTX")
+        echo "qwen4: RUNNING (pid=$pid, ctx=$ctx, rss=$rss_gb, url=http://${QWEN4_HOST}:${QWEN4_PORT}, health=$health)"
+        return 0
+      fi
+    fi
+    echo "qwen4: STOPPED"
+    return 1
+  }
+
+  qwen4-logs() {
+    local logfile="$HOME/.cache/llama/qwen4.log"
+    if [[ ! -f "$logfile" ]]; then
+      echo "No log file at $logfile"
+      return 1
+    fi
+    if (( $# == 0 )); then
+      tail -f "$logfile"
+    else
+      tail "$@" "$logfile"
+    fi
+  }
+fi

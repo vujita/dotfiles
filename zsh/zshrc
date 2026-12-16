@@ -65,7 +65,9 @@ command_exists starship && eval "$(starship init zsh)"
 # `builtin` so a user alias for unalias/source cannot intercept this.
 builtin unalias so listMyPrs claude-auto claude-rc-auto \
   lms-up lms-down lms-status omp-local pi-local opencode-local oc-local \
-  omp-fw pi-fw opencode-fw oc-fw qwen4-get 2>/dev/null
+  omp-qwen4 pi-qwen4 opencode-qwen4 oc-qwen4 \
+  qwen4-up qwen4-down qwen4-status qwen4-logs qwen4-pull qwen4-get \
+  omp-fw pi-fw opencode-fw oc-fw 2>/dev/null
 
 # `function` keyword: name is not alias-expanded while sourcing (unlike `name() {`)
 function so {
@@ -73,11 +75,15 @@ function so {
   local _n
   for _n in so listMyPrs claude-auto claude-rc-auto \
             lms-up lms-down lms-status omp-local pi-local opencode-local oc-local \
-            omp-fw pi-fw opencode-fw oc-fw qwen4-get; do
+            omp-qwen4 pi-qwen4 opencode-qwen4 oc-qwen4 \
+            qwen4-up qwen4-down qwen4-status qwen4-logs qwen4-pull qwen4-get \
+            omp-fw pi-fw opencode-fw oc-fw; do
     builtin unalias "$_n" 2>/dev/null
   done
   builtin source ~/.zshrc
-  type lms-up
+  if [[ "$(uname)" == "Darwin" && "$(uname -m)" == "arm64" ]]; then
+    type qwen4-up omp-local
+  fi
 }
 
 function listMyPrs { gh pr list --author @me --state open "$@"; }
@@ -96,38 +102,20 @@ alias vim="nvim"
 alias vi="nvim"
 alias oldvim="vim"
 
-# Local LM Studio model — change once; all *-local / lms-* helpers follow
-LMS_MODEL_KEY="qwen/qwen4-35b-a3b"
-LMS_MODEL_ID="qwen4-35b-a3b"
-LMS_AGENT_MODEL="lmstudio/${LMS_MODEL_ID}"
-LMS_CONTEXT="${LMS_CONTEXT:-65536}"  # try 32768 or 131072; lms-up reloads if this changes
-
-# Re-define helpers with aliases disabled so a leftover lms-up alias cannot
-# rewrite `function lms-up` / `lms-up()` at parse time.
+# Cloud AI coding agents (Fireworks AI via $FIREWORKS_API_KEY)
+# Local llama.cpp helpers (omp-local / qwen4-up / etc.) live in ~/.zshrc-mac (Apple Silicon only).
 () {
   setopt localoptions noaliases
-  for _n in omp-local pi-local opencode-local oc-local omp-fw pi-fw opencode-fw oc-fw \
-            qwen4-get lms-up lms-down lms-status; do
+  for _n in omp-fw pi-fw opencode-fw oc-fw; do
     builtin unalias "$_n" 2>/dev/null
     unfunction "$_n" 2>/dev/null
   done
 }
 
-function omp-local { omp --model "$LMS_AGENT_MODEL" "$@"; }
-function pi-local { pi --model "$LMS_AGENT_MODEL" "$@"; }
-function opencode-local { opencode -m "$LMS_AGENT_MODEL" "$@"; }
-function oc-local { opencode -m "$LMS_AGENT_MODEL" "$@"; }
-
 function omp-fw { omp --model fireworks/glm-5.3-flash "$@"; }
 function pi-fw { pi --provider fireworks --model accounts/fireworks/routers/glm-fast-latest "$@"; }
 function opencode-fw { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
 function oc-fw { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
-
-function qwen4-get { lms get "$LMS_MODEL_KEY" "$@"; }  # ~32GB MLX 4bit
-
-function lms-up { command lms-up "$@"; }
-function lms-down { lms server stop "$@"; }
-function lms-status { lms status "$@"; }
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # This loads nvm

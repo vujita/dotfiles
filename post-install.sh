@@ -177,6 +177,10 @@ case $OS in
   if ! command_exists lms; then
     curl -fsSL https://lmstudio.ai/install.sh | bash
   fi
+  # Local LLM inference via llama.cpp (Apple Silicon Macs only; never Linux or Intel)
+  if [[ "$(uname -m)" == "arm64" ]] && ! command_exists llama-server; then
+    HOMEBREW_NO_ASK=1 brew install llama.cpp
+  fi
 	;;
 'SunOS')
 	echo "SunOS"

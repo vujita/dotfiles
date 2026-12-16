@@ -1,6 +1,27 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
+    "llamacpp": {
+      "baseUrl": "http://127.0.0.1:8080/v1",
+      "api": "openai-completions",
+      "apiKey": "local-no-key-required",
+      "models": [
+        {
+          "id": "qwen4-35b-a3b",
+          "name": "Qwen4 35B A3B (llama.cpp)",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 65536,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        }
+      ]
+    },
     "lmstudio": {
       "baseUrl": "http://127.0.0.1:1234/v1",
       "api": "openai-completions",
