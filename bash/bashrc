@@ -39,21 +39,21 @@ if [[ "$(uname)" == "Darwin" && "$(uname -m)" == "arm64" ]]; then
   export QWEN4_ALIAS="${QWEN4_ALIAS:-qwen4-35b-a3b}"
   export QWEN4_HOST="${QWEN4_HOST:-127.0.0.1}"
   export QWEN4_PORT="${QWEN4_PORT:-8080}"
-  export QWEN4_CTX="${QWEN4_CTX:-65536}"  # pass 32768 / 131072 to qwen4-up to reload
+  export QWEN4_CTX="${QWEN4_CTX:-131072}"  # drop to 65536 if RAM is tight; qwen4-up reloads if this changes
   export QWEN4_PARALLEL="${QWEN4_PARALLEL:-1}"
   export QWEN4_DRAFT_MAX="${QWEN4_DRAFT_MAX:-2}"
   export QWEN4_REASONING_EFFORT="${QWEN4_REASONING_EFFORT:-high}"
   export LOCAL_AGENT_MODEL="llamacpp/${QWEN4_ALIAS}"
 
-  omp-local() { omp --model "$LOCAL_AGENT_MODEL" "$@"; }
-  pi-local() { pi --model "$LOCAL_AGENT_MODEL" "$@"; }
-  opencode-local() { opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
-  oc-local() { opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
+  omp-local() { command qwen4-up && omp --model "$LOCAL_AGENT_MODEL" "$@"; }
+  pi-local() { command qwen4-up && pi --model "$LOCAL_AGENT_MODEL" "$@"; }
+  opencode-local() { command qwen4-up && opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
+  oc-local() { command qwen4-up && opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
 
-  omp-qwen4() { omp --model "$LOCAL_AGENT_MODEL" "$@"; }
-  pi-qwen4() { pi --model "$LOCAL_AGENT_MODEL" "$@"; }
-  opencode-qwen4() { opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
-  oc-qwen4() { opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
+  omp-qwen4() { command qwen4-up && omp --model "$LOCAL_AGENT_MODEL" "$@"; }
+  pi-qwen4() { command qwen4-up && pi --model "$LOCAL_AGENT_MODEL" "$@"; }
+  opencode-qwen4() { command qwen4-up && opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
+  oc-qwen4() { command qwen4-up && opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
 
   qwen4-pull() {
     local repo="${1:-$QWEN4_REPO}"
