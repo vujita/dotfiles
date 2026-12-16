@@ -2,8 +2,11 @@ tap "alexsjones/llmfit", "https://github.com/AlexsJones/homebrew-llmfit"
 tap "anomalyco/tap"
 tap "aviator-co/tap", trusted: true
 tap "can1357/tap"
+tap "homebrew/bundle"
 tap "jakehilborn/jakehilborn"
 tap "rjyo/moshi"
+# Browser automation CLI for AI agents
+brew "agent-browser"
 # Extendable version manager with support for Ruby, Node.js, Erlang & more
 brew "asdf"
 # Clone of cat(1) with syntax highlighting and Git integration
@@ -72,6 +75,8 @@ brew "lazydocker"
 brew "lazygit"
 # YAML Parser
 brew "libyaml", link: false
+# LLM inference in C/C++
+brew "llama.cpp"
 # Next-gen compiler infrastructure
 brew "llvm"
 # Minimalist GNU for Windows and GCC cross-compilers
@@ -91,6 +96,8 @@ brew "openjdk@11"
 # Package compiler and linker metadata toolkit
 brew "pkgconf", link: false
 # Object-relational database system
+brew "postgresql@14", restart_service: :changed
+# Object-relational database system
 brew "postgresql@17", restart_service: :changed
 # Python version management
 brew "pyenv"
@@ -98,6 +105,8 @@ brew "pyenv"
 brew "pyenv-virtualenv"
 # Interpreted, interactive, object-oriented programming language
 brew "python@3.11"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.9"
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
 # Cross-shell prompt for astronauts
@@ -106,8 +115,10 @@ brew "starship"
 brew "stow"
 # Code-search similar to ack
 brew "the_silver_searcher"
-# Official tldr client for simplified man pages
-brew "tlrc"
+# Simplified and community-driven man pages
+brew "tldr"
+# Official tldr client written in Rust
+brew "tlrc", link: false
 # Terminal multiplexer
 brew "tmux"
 # Internet file retriever
@@ -145,61 +156,114 @@ cask "datagrip"
 cask "dbeaver-community"
 # App to build and share containerised applications and microservices
 cask "docker-desktop"
+cask "fig"
 # Collaborative team software
 cask "figma"
 # Web browser
 cask "firefox"
+# IBM 3270 patched with Nerd Fonts developer icons
 cask "font-3270-nerd-font"
+# Agave patched with Nerd Fonts developer icons
 cask "font-agave-nerd-font"
+# Anonymous Pro patched with Nerd Fonts developer icons
 cask "font-anonymice-nerd-font"
+# Arimo patched with Nerd Fonts developer icons
 cask "font-arimo-nerd-font"
+# Aurulent Sans Mono patched with Nerd Fonts developer icons
 cask "font-aurulent-sans-mono-nerd-font"
+# BigBlue Terminal patched with Nerd Fonts developer icons
 cask "font-bigblue-terminal-nerd-font"
+# Bitstream Vera Sans Mono patched with Nerd Fonts developer icons
 cask "font-bitstream-vera-sans-mono-nerd-font"
+# IBM Plex Mono patched with Nerd Fonts developer icons
 cask "font-blex-mono-nerd-font"
+# Cascadia Code patched with Nerd Fonts developer icons
 cask "font-caskaydia-cove-nerd-font"
+# Code New Roman patched with Nerd Fonts developer icons
 cask "font-code-new-roman-nerd-font"
+# Cousine patched with Nerd Fonts developer icons
 cask "font-cousine-nerd-font"
+# DaddyTimeMono patched with Nerd Fonts developer icons
 cask "font-daddy-time-mono-nerd-font"
+# DejaVu Sans Mono patched with Nerd Fonts developer icons
 cask "font-dejavu-sans-mono-nerd-font"
+# Droid Sans Mono patched with Nerd Fonts developer icons
 cask "font-droid-sans-mono-nerd-font"
+# Fantasque Sans Mono patched with Nerd Fonts developer icons
 cask "font-fantasque-sans-mono-nerd-font"
+# Fira Code patched with Nerd Fonts developer icons
 cask "font-fira-code-nerd-font"
+# Fira patched with Nerd Fonts developer icons
 cask "font-fira-mono-nerd-font"
+# Go Mono patched with Nerd Fonts developer icons
 cask "font-go-mono-nerd-font"
+# Gohu patched with Nerd Fonts developer icons
 cask "font-gohufont-nerd-font"
+# Hack patched with Nerd Fonts developer icons
 cask "font-hack-nerd-font"
+# Hasklig patched with Nerd Fonts developer icons
 cask "font-hasklug-nerd-font"
+# Heavy Data patched with Nerd Fonts developer icons
 cask "font-heavy-data-nerd-font"
+# Hermit patched with Nerd Fonts developer icons
 cask "font-hurmit-nerd-font"
+# Writing typeface from iA Writer patched with Nerd Fonts developer icons
 cask "font-im-writing-nerd-font"
+# InconsolataGo patched with Nerd Fonts developer icons
 cask "font-inconsolata-go-nerd-font"
+# Inconsolata LGC patched with Nerd Fonts developer icons
 cask "font-inconsolata-lgc-nerd-font"
+# Inconsolata patched with Nerd Fonts developer icons
 cask "font-inconsolata-nerd-font"
+# Iosevka patched with Nerd Fonts developer icons
 cask "font-iosevka-nerd-font"
+# Monospaced coding face with a tall lowercase and programming ligatures
 cask "font-jetbrains-mono"
+# JetBrains Mono patched with Nerd Fonts developer icons
 cask "font-jetbrains-mono-nerd-font"
+# Lekton patched with Nerd Fonts developer icons
 cask "font-lekton-nerd-font"
+# Liberation Mono patched with Nerd Fonts developer icons
 cask "font-liberation-nerd-font"
+# MPlus patched with Nerd Fonts developer icons
 cask "font-m+-nerd-font"
+# Meslo LG patched with Nerd Fonts developer icons
 cask "font-meslo-lg-nerd-font"
+# Monofur patched with Nerd Fonts developer icons
 cask "font-monofur-nerd-font"
+# Monoid patched with Nerd Fonts developer icons
 cask "font-monoid-nerd-font"
+# Mononoki patched with Nerd Fonts developer icons
 cask "font-mononoki-nerd-font"
+# Noto patched with Nerd Fonts developer icons
 cask "font-noto-nerd-font"
+# OpenDyslexic patched with Nerd Fonts developer icons
 cask "font-opendyslexic-nerd-font"
+# Overpass patched with Nerd Fonts developer icons
 cask "font-overpass-nerd-font"
+# ProFont patched with Nerd Fonts developer icons
 cask "font-profont-nerd-font"
+# ProggyCleanTT patched with Nerd Fonts developer icons
 cask "font-proggy-clean-tt-nerd-font"
+# Roboto Mono patched with Nerd Fonts developer icons
 cask "font-roboto-mono-nerd-font"
+# Source Code Pro patched with Nerd Fonts developer icons
 cask "font-sauce-code-pro-nerd-font"
+# Share Tech Mono patched with Nerd Fonts developer icons
 cask "font-shure-tech-mono-nerd-font"
+# Space Mono patched with Nerd Fonts developer icons
 cask "font-space-mono-nerd-font"
+# Terminus patched with Nerd Fonts developer icons
 cask "font-terminess-ttf-nerd-font"
+# Tinos patched with Nerd Fonts developer icons
 cask "font-tinos-nerd-font"
+# Ubuntu Mono patched with Nerd Fonts developer icons
 cask "font-ubuntu-mono-nerd-font"
+# Ubuntu patched with Nerd Fonts developer icons
 cask "font-ubuntu-nerd-font"
+# Monospaced typeface for Latin, Greek and Cyrillic
 cask "font-victor-mono"
+# Victor Mono patched with Nerd Fonts developer icons
 cask "font-victor-mono-nerd-font"
 # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "ghostty"
@@ -213,6 +277,8 @@ cask "iterm2"
 cask "jetbrains-toolbox"
 # Animated screen capture application
 cask "licecap"
+# Discover, download, and run local LLMs
+cask "lm-studio"
 # Set of CPU, memory, disk, and network monitoring tools
 cask "menumeters"
 # Multi-platform web browser
@@ -229,6 +295,10 @@ cask "rubymine"
 cask "slack"
 # Remote control for your computer
 cask "sofa-server"
+# Minimal GUI for AI code agents
+cask "t3-code"
+# Terminal-based web browser
+cask "terminal-browser"
 # Open-source code editor
 cask "visual-studio-code"
 # Rust-based terminal
@@ -292,4 +362,4 @@ cargo "tauri-driver"
 npm "@earendil-works/pi-coding-agent"
 npm "@xarc/run"
 npm "pnpm"
-cask "lm-studio"
+npm "t3"

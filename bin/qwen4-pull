@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Prefetch Qwen4 GGUF into the Hugging Face cache (resume-safe, skip if complete).
+# Usage: qwen4-pull [hf-repo:quant]
+set -euo pipefail
+
+if [[ "$(uname)" != "Darwin" || "$(uname -m)" != "arm64" ]]; then
+  echo "qwen4-pull is only supported on Apple Silicon Macs (detected $(uname)/$(uname -m))" >&2
+  exit 1
+fi
+
+if ! command -v llama >/dev/null 2>&1; then
+  echo "llama not found. Install with: brew install llama.cpp" >&2
+  exit 1
+fi
+
+REPO="${1:-${QWEN4_REPO:-unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}}"
+REPO_ID="${REPO%%:*}"
+CACHE_DIR="${HOME}/.cache/huggingface/hub/models--${REPO_ID//\//--}"
+BLOBS="${CACHE_DIR}/blobs"
+
+have_in_progress() {
+  local f
+  [[ -d "$BLOBS" ]] || return 1
+  for f in "$BLOBS"/*.downloadInProgress; do
+    [[ -f "$f" ]] && return 0
+  done
+  return 1
+}
+
+print_progress() {
+  local bytes=0
+  if [[ -d "$BLOBS" ]]; then
+    bytes=$(find "$BLOBS" -maxdepth 1 -type f -exec stat -f%z {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')
+  fi
+  awk -v b="$bytes" 'BEGIN { printf "%.1f GB on disk (UD-Q4_K_XL is ~36 GB)\n", b / (1024^3) }'
+}
+
+if have_in_progress; then
+  echo "qwen4-pull: ${REPO} already downloading; not starting another copy"
+  print_progress
+  echo "Cache: ${CACHE_DIR}"
+  exit 0
+fi
+
+if llama download --offline -hf "$REPO" >/dev/null 2>&1; then
+  echo "qwen4-pull: ${REPO} already in cache"
+  print_progress
+  exit 0
+fi
+
+echo "Downloading ${REPO} (~36 GB for UD-Q4_K_XL; resume-safe)..."
+echo "Cache: ${CACHE_DIR}"
+llama download -hf "$REPO"

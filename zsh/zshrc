@@ -64,9 +64,10 @@ command_exists starship && eval "$(starship init zsh)"
 # Drop leftover aliases before any helper is defined (aliases beat functions).
 # `builtin` so a user alias for unalias/source cannot intercept this.
 builtin unalias so listMyPrs claude-auto claude-rc-auto \
-  lms-up lms-down lms-status omp-local pi-local opencode-local oc-local \
+  lms-up lms-down lms-status lms-unload omp-local pi-local opencode-local oc-local \
   omp-qwen4 pi-qwen4 opencode-qwen4 oc-qwen4 \
   qwen4-up qwen4-down qwen4-status qwen4-logs qwen4-pull qwen4-get \
+  qwen-setup qwen-download qwen-pin \
   omp-fw pi-fw opencode-fw oc-fw 2>/dev/null
 
 # `function` keyword: name is not alias-expanded while sourcing (unlike `name() {`)
@@ -74,9 +75,10 @@ function so {
   emulate -L zsh
   local _n
   for _n in so listMyPrs claude-auto claude-rc-auto \
-            lms-up lms-down lms-status omp-local pi-local opencode-local oc-local \
+            lms-up lms-down lms-status lms-unload omp-local pi-local opencode-local oc-local \
             omp-qwen4 pi-qwen4 opencode-qwen4 oc-qwen4 \
             qwen4-up qwen4-down qwen4-status qwen4-logs qwen4-pull qwen4-get \
+            qwen-setup qwen-download qwen-pin \
             omp-fw pi-fw opencode-fw oc-fw; do
     builtin unalias "$_n" 2>/dev/null
   done
@@ -116,6 +118,17 @@ function omp-fw { omp --model fireworks/glm-5.3-flash "$@"; }
 function pi-fw { pi --provider fireworks --model accounts/fireworks/routers/glm-fast-latest "$@"; }
 function opencode-fw { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
 function oc-fw { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
+
+function lms-up { command lms-up "$@"; }
+function lms-down { lms server stop "$@"; }
+function lms-status { lms status "$@"; }
+function lms-unload {
+  if (( $# == 0 )); then
+    lms unload --all
+  else
+    lms unload "$@"
+  fi
+}
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # This loads nvm

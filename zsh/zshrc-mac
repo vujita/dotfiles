@@ -53,7 +53,8 @@ if [[ "$(uname -m)" == "arm64" ]]; then
     local _n
     for _n in omp-local pi-local opencode-local oc-local \
               omp-qwen4 pi-qwen4 opencode-qwen4 oc-qwen4 \
-              qwen4-up qwen4-down qwen4-status qwen4-logs qwen4-pull; do
+              qwen4-up qwen4-down qwen4-status qwen4-logs qwen4-pull \
+              qwen-setup qwen-download qwen-pin; do
       builtin unalias "$_n" 2>/dev/null
       unfunction "$_n" 2>/dev/null
     done
@@ -70,10 +71,16 @@ if [[ "$(uname -m)" == "arm64" ]]; then
   function opencode-qwen4 { command qwen4-up && opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
   function oc-qwen4 { command qwen4-up && opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
 
-  function qwen4-pull {
-    local repo="${1:-$QWEN4_REPO}"
-    echo "Downloading ${repo}..."
-    llama download -hf "$repo"
+  function qwen4-pull { command qwen4-pull "$@"; }
+  function qwen-download { command qwen4-pull "$@"; }
+
+  function qwen-setup {
+    if ! command -v llama-server >/dev/null 2>&1; then
+      echo "Installing llama.cpp..."
+      HOMEBREW_NO_ASK=1 brew install llama.cpp || return
+    fi
+    echo "Starting llama-server (first run downloads ~36 GB in the background; qwen4-logs)"
+    command qwen4-up "$@"
   }
 
   function qwen4-up { command qwen4-up "$@"; }
@@ -105,20 +112,28 @@ if [[ "$(uname -m)" == "arm64" ]]; then
   function qwen4-status {
     local pidfile="$HOME/.cache/llama/qwen4.pid"
     local ctxfile="$HOME/.cache/llama/qwen4.ctx"
+    local blobs="$HOME/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/blobs"
+    local dl
+    dl=$(find "$blobs" -maxdepth 1 -type f -exec stat -f%z {} + 2>/dev/null | awk '{s+=$1} END {printf "%.1f/~36.2 GB", s / (1024^3)}')
     if [[ -f "$pidfile" ]]; then
       local pid
       pid=$(<"$pidfile")
       if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-        local rss_kb rss_gb health ctx
+        local rss_kb rss_gb code ctx
         rss_kb=$(ps -o rss= -p "$pid" 2>/dev/null | tr -d ' ')
         rss_gb=$(awk -v kb="${rss_kb:-0}" 'BEGIN { printf "%.1f GB", kb / 1048576 }')
-        health=$(curl -fsS "http://${QWEN4_HOST}:${QWEN4_PORT}/health" 2>/dev/null || echo "loading")
         ctx=$(cat "$ctxfile" 2>/dev/null || echo "$QWEN4_CTX")
-        echo "qwen4: RUNNING (pid=$pid, ctx=$ctx, rss=$rss_gb, url=http://${QWEN4_HOST}:${QWEN4_PORT}, health=$health)"
-        return 0
+        code=$(curl -sS -o /dev/null -w '%{http_code}' "http://${QWEN4_HOST}:${QWEN4_PORT}/health" 2>/dev/null || echo 000)
+        if [[ "$code" == 200 ]]; then
+          echo "qwen4: READY (pid=$pid, ctx=$ctx, rss=$rss_gb, url=http://${QWEN4_HOST}:${QWEN4_PORT}/v1, download=$dl)"
+          return 0
+        fi
+        echo "qwen4: LOADING (pid=$pid, ctx=$ctx, rss=$rss_gb, http=$code, download=$dl)"
+        echo "T3 will 503 until this is READY"
+        return 2
       fi
     fi
-    echo "qwen4: STOPPED"
+    echo "qwen4: STOPPED  download=$dl"
     return 1
   }
 

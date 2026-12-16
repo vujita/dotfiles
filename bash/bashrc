@@ -22,7 +22,8 @@ for _n in omp-local pi-local opencode-local oc-local \
           omp-qwen4 pi-qwen4 opencode-qwen4 oc-qwen4 \
           omp-fw pi-fw opencode-fw oc-fw \
           qwen4-up qwen4-down qwen4-status qwen4-logs qwen4-pull qwen4-get \
-          lms-up lms-down lms-status; do
+          qwen-setup qwen-download qwen-pin \
+          lms-up lms-down lms-status lms-unload; do
   unalias "$_n" 2>/dev/null || true
   unset -f "$_n" 2>/dev/null || true
 done
@@ -32,6 +33,17 @@ omp-fw() { omp --model fireworks/glm-5.3-flash "$@"; }
 pi-fw() { pi --provider fireworks --model accounts/fireworks/routers/glm-fast-latest "$@"; }
 opencode-fw() { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
 oc-fw() { opencode -m fireworks-ai/accounts/fireworks/routers/glm-fast-latest "$@"; }
+
+lms-up() { command lms-up "$@"; }
+lms-down() { lms server stop "$@"; }
+lms-status() { lms status "$@"; }
+lms-unload() {
+  if (( $# == 0 )); then
+    lms unload --all
+  else
+    lms unload "$@"
+  fi
+}
 
 # Local Qwen4-35B-A3B via llama.cpp (Apple Silicon Macs only)
 if [[ "$(uname)" == "Darwin" && "$(uname -m)" == "arm64" ]]; then
@@ -55,10 +67,16 @@ if [[ "$(uname)" == "Darwin" && "$(uname -m)" == "arm64" ]]; then
   opencode-qwen4() { command qwen4-up && opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
   oc-qwen4() { command qwen4-up && opencode -m "$LOCAL_AGENT_MODEL" "$@"; }
 
-  qwen4-pull() {
-    local repo="${1:-$QWEN4_REPO}"
-    echo "Downloading ${repo}..."
-    llama download -hf "$repo"
+  qwen4-pull() { command qwen4-pull "$@"; }
+  qwen-download() { command qwen4-pull "$@"; }
+
+  qwen-setup() {
+    if ! command -v llama-server >/dev/null 2>&1; then
+      echo "Installing llama.cpp..."
+      HOMEBREW_NO_ASK=1 brew install llama.cpp || return
+    fi
+    echo "Starting llama-server (first run downloads ~36 GB in the background; qwen4-logs)"
+    command qwen4-up "$@"
   }
 
   qwen4-up() { command qwen4-up "$@"; }
@@ -90,20 +108,28 @@ if [[ "$(uname)" == "Darwin" && "$(uname -m)" == "arm64" ]]; then
   qwen4-status() {
     local pidfile="$HOME/.cache/llama/qwen4.pid"
     local ctxfile="$HOME/.cache/llama/qwen4.ctx"
+    local blobs="$HOME/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/blobs"
+    local dl
+    dl=$(find "$blobs" -maxdepth 1 -type f -exec stat -f%z {} + 2>/dev/null | awk '{s+=$1} END {printf "%.1f/~36.2 GB", s / (1024^3)}')
     if [[ -f "$pidfile" ]]; then
       local pid
       pid=$(<"$pidfile")
       if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-        local rss_kb rss_gb health ctx
+        local rss_kb rss_gb code ctx
         rss_kb=$(ps -o rss= -p "$pid" 2>/dev/null | tr -d ' ')
         rss_gb=$(awk -v kb="${rss_kb:-0}" 'BEGIN { printf "%.1f GB", kb / 1048576 }')
-        health=$(curl -fsS "http://${QWEN4_HOST}:${QWEN4_PORT}/health" 2>/dev/null || echo "loading")
         ctx=$(cat "$ctxfile" 2>/dev/null || echo "$QWEN4_CTX")
-        echo "qwen4: RUNNING (pid=$pid, ctx=$ctx, rss=$rss_gb, url=http://${QWEN4_HOST}:${QWEN4_PORT}, health=$health)"
-        return 0
+        code=$(curl -sS -o /dev/null -w '%{http_code}' "http://${QWEN4_HOST}:${QWEN4_PORT}/health" 2>/dev/null || echo 000)
+        if [[ "$code" == 200 ]]; then
+          echo "qwen4: READY (pid=$pid, ctx=$ctx, rss=$rss_gb, url=http://${QWEN4_HOST}:${QWEN4_PORT}/v1, download=$dl)"
+          return 0
+        fi
+        echo "qwen4: LOADING (pid=$pid, ctx=$ctx, rss=$rss_gb, http=$code, download=$dl)"
+        echo "T3 will 503 until this is READY"
+        return 2
       fi
     fi
-    echo "qwen4: STOPPED"
+    echo "qwen4: STOPPED  download=$dl"
     return 1
   }
 
